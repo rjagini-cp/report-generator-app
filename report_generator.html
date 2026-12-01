@@ -9,7 +9,11 @@
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <!-- TEST BUILD: the login check that redirects to login.html has been removed -->
+    <script>
+    if (localStorage.getItem('isAuthenticated') !== 'true') {
+        window.location.replace('login.html');
+    }
+  </script>
   <!-- Shared layout stylesheet -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -507,11 +511,10 @@
 #rptCard_dplt .rpt-chart-wrap{flex:1 1 auto;min-height:0;height:auto;position:relative}
 #rptCard_dplt .logic-caption{font-size:9px;line-height:1.35;margin-top:4px}
 #csLtWrap{height:340px !important}
-#csOtdTrWrap{height:280px !important}
+.cs-seg{font-size:11px;padding:3px 6px;border:1px solid var(--border);border-radius:5px;background:#fff;color:var(--text-2);cursor:pointer} .loading-overlay:not(.show){display:none}
 </style>
 </head>
 <body>
-<div data-html2canvas-ignore="true" style="position:fixed;bottom:8px;left:8px;z-index:99999;background:#fff7e6;border:1px solid #f5c26b;color:#8a5a00;font:11px/1.3 Arial,sans-serif;padding:4px 8px;border-radius:6px;opacity:.9;pointer-events:none">TEST BUILD &middot; login disabled &middot; do not publish to the website</div>
 <div class="loading-overlay" id="loadingOverlay">
   <img class="loading-gif" id="loadingGif" src="" alt="loading"/>
   <div class="loading-text">What if I told you...<br><strong id="loadingText">the data is loading</strong></div>
@@ -1158,7 +1161,6 @@
           <label><input type="checkbox" id="csChk_util" checked/> Utilization</label>
           <label><input type="checkbox" id="csChk_fpy" checked/> FPY</label>
           <label><input type="checkbox" id="csChk_otd" checked/> OTD</label>
-          <label><input type="checkbox" id="csChk_otdtrend" checked/> OTD Trend</label>
           <label><input type="checkbox" id="csChk_breakdown" checked/> Identity CR Breakdown</label>
         </div>
 
@@ -1169,9 +1171,11 @@
         <div id="camstarOutput" style="display:none;margin-top:20px">
 
           <!-- WIP tiles -->
-          <div class="rpt-section-hdr"><i class="fa fa-tasks"></i> WIP (Current)</div>
+          <div class="rpt-section-hdr" style="display:flex;align-items:center;gap:12px"><span><i class="fa fa-tasks"></i> WIP (Current)</span><select class="cs-seg" id="csWipSegment" onchange="onCsSegmentChange('wip')" title="Show only one kind of case. MA and KA apply to Identity CR cases only."><option value="ALL" selected>ALL</option><option value="MA">MA</option><option value="KA">KA</option><option value="Porous">Porous</option><option value="Cemented">Cemented</option><option value="Dragon">Dragon</option></select></div>
           <div class="rpt-kpi-row" style="margin-bottom:14px">
             <div class="rpt-kpi"><div class="rpt-kpi-lbl">Total Open (WIP)</div><div class="rpt-kpi-val" id="cs-wip-total">—</div><div class="rpt-kpi-sub" id="cs-wip-sub">Across all products</div></div>
+            <div class="rpt-kpi" id="cs-wip-ka-tile"><div class="rpt-kpi-lbl">KA WIP</div><div class="rpt-kpi-val" id="cs-wip-ka">—</div><div class="rpt-kpi-sub" id="cs-wip-ka-sub">Open KA cases (Identity CR)</div></div>
+            <div class="rpt-kpi" id="cs-wip-dragon-tile"><div class="rpt-kpi-lbl">Dragon Jig WIP</div><div class="rpt-kpi-val" id="cs-wip-dragon">—</div><div class="rpt-kpi-sub" id="cs-wip-dragon-sub">Open cases with a Dragon jig</div></div>
           </div>
           <div id="csWipTiles" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:20px"></div>
 
@@ -1226,6 +1230,7 @@
             <div class="chart-controls" style="margin-bottom:8px">
               <button class="chart-toggle" onclick="setCsWipTrendGranularity('weekly',this)">Weekly</button>
               <button class="chart-toggle active" onclick="setCsWipTrendGranularity('monthly',this)">Monthly</button>
+              <select class="cs-seg" id="csWipTrendSegment" onchange="onCsSegmentChange('wiptrend')" title="Show only one kind of case. MA and KA apply to Identity CR cases only."><option value="ALL" selected>ALL</option><option value="MA">MA</option><option value="KA">KA</option><option value="Porous">Porous</option><option value="Cemented">Cemented</option><option value="Dragon">Dragon</option></select>
             </div>
             <div id="csWipTrendEmpty" style="color:var(--text-4);font-size:12px">Click Generate to load.</div>
             <div class="rpt-chart-wrap" id="csWipTrendWrap" style="display:none"></div>
@@ -1252,6 +1257,7 @@
               <button class="chart-toggle active" id="csLtMonthlyBtn" onclick="setCsLtGran('monthly')">Monthly</button>
               <label class="vol-prev" id="csLtPrevWrap" title="Also shows the 3 months before the selected period"><input type="checkbox" id="csLtPrevChk" checked onchange="setCsLtPrev(this.checked)"/> Show previous 3 months</label>
               <label class="vol-prev" id="csLtLinesWrap" style="margin-left:12px" title="Adds one line per product line"><input type="checkbox" id="csLtLinesChk" onchange="setCsLtLines(this.checked)"/> Show product lines</label>
+              <select class="cs-seg" id="csLtSegment" onchange="onCsSegmentChange('lt')" title="Show only one kind of case. MA and KA apply to Identity CR cases only."><option value="ALL" selected>ALL</option><option value="MA">MA</option><option value="KA">KA</option><option value="Porous">Porous</option><option value="Cemented">Cemented</option><option value="Dragon">Dragon</option></select>
               <span id="csLtStatus" style="font-size:10px;color:var(--text-4);margin-left:8px"></span>
             </div>
             <div id="csLtEmpty" style="color:var(--text-4);font-size:12px">Click Generate to load.</div>
@@ -1314,6 +1320,7 @@
               <label class="vol-prev" id="csFpyPrevWrap" title="Also shows the 3 months before the selected period"><input type="checkbox" id="csFpyPrevChk" onchange="setCsFpyPrev(this.checked)"/> Show previous 3 months</label>
               <label class="vol-prev" id="csFpySmoothWrap" style="margin-left:12px" title="Rolling FPY: all passed cases divided by all cases over the last few periods, so a small week cannot drag the line down on its own"><input type="checkbox" id="csFpySmoothChk" checked onchange="setCsFpySmooth(this.checked)"/> Rolling average</label>
               <label class="vol-prev" id="csFpyVolWrap" style="margin-left:12px" title="Grey bars = how many cases each period had (right axis)"><input type="checkbox" id="csFpyVolChk" onchange="setCsFpyVol(this.checked)"/> Show case volume</label>
+              <select class="cs-seg" id="csFpySegment" onchange="onCsSegmentChange('fpy')" title="Show only one kind of case. MA and KA apply to Identity CR cases only."><option value="ALL" selected>ALL</option><option value="MA">MA</option><option value="KA">KA</option><option value="Porous">Porous</option><option value="Cemented">Cemented</option><option value="Dragon">Dragon</option></select>
               <button class="kpi-calc-btn" id="csFpyFetchBtn" style="display:none;width:auto;padding:0 10px;margin:0" onclick="fetchCsCases('fpy')"><i class="fa fa-list"></i> View Cases</button>
             </div>
             <div id="csFpyEmpty" style="color:var(--text-4);font-size:12px">Click Generate to load.</div>
@@ -1327,8 +1334,9 @@
             <button class="chart-settings-btn rcs-btn" id="rcs_btn_csOtdChart" onclick="toggleRptSettings('csOtdChart',event)"><i class="fa fa-sliders-h"></i> Settings</button>
             <div class="rpt-chart-title"><i class="fa fa-truck"></i> On-Time Delivery</div>
             <div class="chart-settings-panel rcs-panel" id="rcs_panel_csOtdChart">
-              <div class="cs-field"><label>On Time Color</label><input type="color" id="rcs_color_csOtdChart" value="#16a34a"/></div>
-              <div class="cs-field"><label>Delayed Color</label><input type="color" id="rcs_color2_csOtdChart" value="#E05A4E"/></div>
+              <div class="cs-field"><label>Cases Color</label><input type="color" id="rcs_color_csOtdChart" value="#005F72"/></div>
+              <div class="cs-field"><label>OTD % Line Color</label><input type="color" id="rcs_color2_csOtdChart" value="#16a34a"/></div>
+              <div class="cs-field"><label>Show Legend</label><input type="checkbox" id="rcs_showlegend_csOtdChart" checked/></div>
               <button class="cs-apply-btn" onclick="applyRptChartSettings('csOtdChart')"><i class="fa fa-check"></i> Apply</button>
               <button class="cs-reset-btn" onclick="resetRptChartSettings('csOtdChart')"><i class="fa fa-undo"></i> Reset</button>
             </div>
@@ -1338,10 +1346,13 @@
             <div class="chart-controls" style="margin-bottom:8px">
               <button class="chart-toggle" onclick="setCsOtdGranularity('weekly',this);loadCsOtd()">Weekly</button>
               <button class="chart-toggle active" onclick="setCsOtdGranularity('monthly',this);loadCsOtd()">Monthly</button>
+              <select class="cs-seg" id="csOtdSegment" onchange="onCsSegmentChange('otd')" title="Show only one kind of case. MA and KA apply to Identity CR cases only."><option value="ALL" selected>ALL</option><option value="MA">MA</option><option value="KA">KA</option><option value="Porous">Porous</option><option value="Cemented">Cemented</option><option value="Dragon">Dragon</option></select>
+              <label class="vol-prev" id="csOtdPrevWrap" title="Also shows the 3 months before the selected period"><input type="checkbox" id="csOtdPrevChk" checked onchange="setCsOtdPrev(this.checked)"/> Show previous 3 months</label>
               <button class="kpi-calc-btn" id="csOtdFetchBtn" style="display:none;width:auto;padding:0 10px;margin:0" onclick="fetchCsCases('otd')"><i class="fa fa-list"></i> View Cases</button>
             </div>
             <div id="csOtdEmpty" style="color:var(--text-4);font-size:12px">Click Generate to load.</div>
             <div class="rpt-chart-wrap" id="csOtdWrap" style="display:none"></div>
+            <div class="logic-caption">% of CamStar cases shipped on or before the requested ship date, per week or month (bars = cases, line = OTD %). The category menu shows one kind of case. The shaded band is the 3 months before the selected period.</div>
           </div>
           </div><!-- /rpt-grid-2 row 3 -->
 
@@ -1369,21 +1380,7 @@
             <div id="csProcessEmpty" style="color:var(--text-4);font-size:12px">Click Generate to load.</div>
             <div class="rpt-chart-wrap" id="csProcessWrap" style="display:none"></div>
             <div class="logic-caption">Filter to one product to reduce clutter — this chart can get packed across all products at once.</div>
-          </div>
-          <!-- OTD trend: on-time % per month / week, selected period + the 3 months before it -->
-          <div class="rpt-chart-card" id="csOtdTrendCard" style="position:relative;display:none;margin-bottom:0">
-            <button class="copy-btn" onclick="copyRptCardEl(this,'Camstar On-Time Delivery Trend','csOtdTrendCard')"><i class="fa fa-copy"></i> Copy</button>
-            <div class="rpt-chart-title"><i class="fa fa-bullseye"></i> On-Time Delivery Trend <span style="font-weight:400;font-size:11px;color:var(--text-4)">% of cases on time</span></div>
-            <div class="chart-controls" id="csOtdTrToggles" data-html2canvas-ignore="true" style="margin-bottom:8px">
-              <button class="chart-toggle" id="csOtdTrWeeklyBtn" onclick="setCsOtdTrGran('weekly')">Weekly</button>
-              <button class="chart-toggle active" id="csOtdTrMonthlyBtn" onclick="setCsOtdTrGran('monthly')">Monthly</button>
-              <label class="vol-prev" id="csOtdTrPrevWrap" title="Also shows the 3 months before the selected period"><input type="checkbox" id="csOtdTrPrevChk" checked onchange="setCsOtdTrPrev(this.checked)"/> Show previous 3 months</label>
-              <span id="csOtdTrStatus" style="font-size:10px;color:var(--text-4);margin-left:8px"></span>
-            </div>
-            <div id="csOtdTrEmpty" style="color:var(--text-4);font-size:12px">Click Generate to load.</div>
-            <div class="rpt-chart-wrap" id="csOtdTrWrap" style="display:none"></div>
-            <div class="logic-caption" id="csOtdTrCaption">On-time % per month or week. The shaded band is the 3 months before the selected period.</div>
-          </div>
+          </div>
           </div><!-- /rpt-grid-2 row 4 -->
 
           <!-- Identity CR Breakdown: MA vs KA, Fixation (Cemented vs Porous) -->
@@ -2226,7 +2223,6 @@ async function generateCamstarReport(){
   const doUtil     = document.getElementById('csChk_util').checked;
   const doFpy      = document.getElementById('csChk_fpy').checked;
   const doOtd      = document.getElementById('csChk_otd').checked;
-  const doOtdTrend = document.getElementById('csChk_otdtrend').checked;
   const doBreakdown = document.getElementById('csChk_breakdown').checked;
 
   document.getElementById('csWipTrendCard').style.display = doWipTrend ? 'block' : 'none';
@@ -2236,7 +2232,6 @@ async function generateCamstarReport(){
   document.getElementById('csUtilCard').style.display = doUtil ? 'block' : 'none';
   document.getElementById('csFpyCard').style.display  = doFpy  ? 'block' : 'none';
   document.getElementById('csOtdCard').style.display  = doOtd  ? 'block' : 'none';
-  document.getElementById('csOtdTrendCard').style.display = doOtdTrend ? 'block' : 'none';
   document.getElementById('csBreakdownCard').style.display = doBreakdown ? 'flex' : 'none';
   document.getElementById('csBreakdownTilesRow').style.display = doBreakdown ? 'grid' : 'none';
   document.getElementById('csBreakdownChartsRow').style.display = doBreakdown ? 'grid' : 'none';
@@ -2251,7 +2246,6 @@ async function generateCamstarReport(){
     if(doUtil)     jobs.push(loadCamstarUtil());
     if(doFpy)      jobs.push(loadCamstarFpy());
     if(doOtd)      jobs.push(loadCsOtd());
-    if(doOtdTrend) jobs.push(loadCsOtdTrend());
     if(doBreakdown) jobs.push(loadCsBreakdown());
     await Promise.all(jobs);
   } finally {
@@ -2276,10 +2270,10 @@ async function loadCsWipTrend(){
     const from = document.getElementById('cs-date-from')?.value; if(from) params.append('date_from', from);
     const to = document.getElementById('cs-date-to')?.value; if(to) params.append('date_to', to);
     params.append('granularity', csWipTrendGranularity_);
-    const res = await fetch(`${API}/analytics/camstar/wip-trend?${params}`);
+    const res = await fetch(`${API}/analytics/camstar/wip-trend?${params}${csSegQs('csWipTrendSegment')}`);
     const data = await res.json();
     if(data.error){toast('WIP Trend error: '+data.error,'err');document.getElementById('cs-wiptrend-total').textContent='Error';return;}
-    csWipTrendLastData = data;
+    csWipTrendLastData = data; csSegWarn(data,'csWipTrendSegment');
     const latestTotal = (data.datasets||[]).reduce((sum,d)=>sum+(d.data[d.data.length-1]||0),0);
     document.getElementById('cs-wiptrend-total').textContent = data.periods?.length ? latestTotal : '—';
     document.getElementById('cs-wiptrend-sub').textContent = `${data.periods?.length||0} periods · ${csWipTrendGranularity_}`;
@@ -2388,7 +2382,7 @@ async function csLtEnsure(gran){
   need.forEach(b=>{const key=`${b.from}|${b.to}`; if(csLtCache[key]!==undefined)return; total++;
     tasks.push(async()=>{
       try{const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),25000);
-        const r=await fetch(`${API}/analytics/camstar/lt-by-step?${csParams('monthly',{from:b.from,to:b.to})}`,{signal:ctl.signal}); clearTimeout(to);
+        const r=await fetch(`${API}/analytics/camstar/lt-by-step?${csParams('monthly',{from:b.from,to:b.to})+csSegQs('csLtSegment')}`,{signal:ctl.signal}); clearTimeout(to);
         const j=r.ok?await r.json():null; csLtCache[key]=(j&&!j.error)?j:null; if(!csLtCache[key])failed++;
       }catch(e){csLtCache[key]=null;failed++;}
       done++; const st=document.getElementById('csLtStatus'); if(st)st.textContent=`loading lead time ${done}/${total}…`;
@@ -2897,20 +2891,22 @@ async function loadCamstarFpy(){
   try{
     const fromVal=document.getElementById('cs-date-from')?.value;
     const pw=fromVal?rptVolPriorWindows(fromVal):null;                      // the 3 months before the selected period
-    const pqs=pw?csParams(csFpyGranularity_,{from:pw.from,to:(csFpyGranularity_==='weekly'?pw.toWeekly:pw.toMonthly)}):null;
+    const fpySeg=csSegQs('csFpySegment');
+    const pqs=pw?csParams(csFpyGranularity_,{from:pw.from,to:(csFpyGranularity_==='weekly'?pw.toWeekly:pw.toMonthly)})+fpySeg:null;
     csFpyWindowOk=!!pw; csFpyShowPrev=!!(pw&&document.getElementById('csFpyPrevChk')?.checked);
     { const sm=document.getElementById('csFpySmoothChk'), vo=document.getElementById('csFpyVolChk'); csFpySmooth=!sm||sm.checked; csFpyVol=!!(vo&&vo.checked); }
     const[res,pRes]=await Promise.all([
-      fetch(`${API}/analytics/camstar/fpy?${csParams(csFpyGranularity_)}`),
+      fetch(`${API}/analytics/camstar/fpy?${csParams(csFpyGranularity_)+fpySeg}`),
       pqs?fetch(`${API}/analytics/camstar/fpy?${pqs}`).catch(()=>null):Promise.resolve(null),
     ]);
     const data=await res.json();
     csFpyPrior=pw?(pRes?.ok?await pRes.json().catch(()=>null):null):null;
+    csSegWarn(data,'csFpySegment');
     csFpySyncPrevUi();
     lastCsFpyData=data;
     if(data.error){toast(data.error,'err');document.getElementById('cs-fpy-avg').textContent='Error';return;}
     document.getElementById('cs-fpy-avg').textContent=data.team_avg+'%';
-    document.getElementById('cs-fpy-sub').textContent=`${data.users?.length||0} workers · ${csFpyGranularity_}`;
+    document.getElementById('cs-fpy-sub').textContent=`${data.users?.length||0} workers · ${csFpyGranularity_}${data.segment?' · '+data.segment:''}`;
     document.getElementById('csFpyFetchBtn').style.display='inline-flex';
     renderCsFpyChart(data);
   }catch(e){toast('CamStar FPY error','err');}
@@ -3024,20 +3020,34 @@ async function loadCsProducts(){
 }
 
 // ── CAMSTAR WIP ──
+let csWipLoaded = false;
+// KA and Dragon-jig tiles: always the current open count of those two kinds of case (the category menu above only drives the total and the product tiles)
+async function loadCsWipSpecial(){
+  const one=async(seg,valId,subId,okSub)=>{
+    try{const r=await fetch(`${API}/analytics/camstar/wip?segment=${seg}`); const d=await r.json();
+      if(!r.ok||d.error)throw new Error(d.error||r.status);
+      if(!d.segment){document.getElementById(valId).textContent='—';document.getElementById(subId).textContent='needs the Camstar service update';return;}
+      document.getElementById(valId).textContent=d.total_open??'—'; document.getElementById(subId).textContent=okSub;
+    }catch(e){document.getElementById(valId).textContent='—';document.getElementById(subId).textContent='unavailable';}
+  };
+  await Promise.all([one('KA','cs-wip-ka','cs-wip-ka-sub','Open KA cases (Identity CR)'), one('Dragon','cs-wip-dragon','cs-wip-dragon-sub','Open cases with a Dragon jig')]);
+}
 async function loadCsWip(){
   document.getElementById('cs-wip-total').innerHTML='<span class="dot-spinner"><span></span><span></span><span></span></span>';
+  loadCsWipSpecial();
   try{
     const params = new URLSearchParams();
     const pg = document.getElementById('cs-product-group')?.value;
     if(pg) params.append('product_group', pg);
     const pl = document.getElementById('cs-product-line')?.value;
     if(pl) params.append('product', pl);
-    const res = await fetch(`${API}/analytics/camstar/wip?${params}`);
+    const res = await fetch(`${API}/analytics/camstar/wip?${params}${csSegQs('csWipSegment')}`);
     const data = await res.json();
     if(data.error){toast('CamStar WIP error: '+data.error,'err');return;}
+    csWipLoaded = true; csSegWarn(data,'csWipSegment');
 
     document.getElementById('cs-wip-total').textContent = data.total_open ?? '—';
-    document.getElementById('cs-wip-sub').textContent = `Across all products · cases stale after ${data.stale_threshold_days ?? 30}d`;
+    document.getElementById('cs-wip-sub').textContent = `Across all products · cases stale after ${data.stale_threshold_days ?? 30}d${data.segment ? ' · ' + data.segment : ''}`;
 
     const tiles = document.getElementById('csWipTiles');
     tiles.innerHTML = (data.products||[]).map(p => `
@@ -3051,26 +3061,72 @@ async function loadCsWip(){
 }
 
 // ── CAMSTAR OTD ──
-let csOtdGranularity_ = 'weekly';
+// Same chart as the Camstar Genie page: bars = cases, line = OTD %, dashed line = the period's average. The category menu sends
+// &segment= (ALL / MA / KA / Porous / Cemented / Dragon), the previous 3 months come from a second request that ends where the
+// selected range begins, and ticking the box only redraws.
+let csOtdGranularity_ = 'monthly';       // matches the Monthly button that is highlighted when the page opens
 let csOtdChart_ = null;
-
+let csOtdShowPrev = true, csOtdPrior = null, csOtdPriorFlags = null;
+function csSegQs(selectId){
+  const v = document.getElementById(selectId)?.value;
+  return (v && v !== 'ALL') ? '&segment=' + encodeURIComponent(v) : '';
+}
+function onCsSegmentChange(kind){
+  if(kind==='otd'      && window._csOtdLastData) loadCsOtd();
+  else if(kind==='fpy' && typeof lastCsFpyData!=='undefined' && lastCsFpyData) loadCamstarFpy();
+  else if(kind==='lt'  && csLtCtx) loadCsLtByStep();
+  else if(kind==='wip' && csWipLoaded) loadCsWip();
+  else if(kind==='wiptrend' && csWipTrendLastData) loadCsWipTrend();
+}
+// The updated Camstar service labels its answer with the category it applied ("segment"). An older one ignores the parameter and
+// answers with ALL cases, so a missing label means the number is NOT for the chosen category.
+function csSegWarn(data, selectId){
+  const v=document.getElementById(selectId)?.value;
+  if(v&&v!=='ALL'&&data&&!data.error&&!data.segment) toast('The Camstar service has not been updated for the category filter yet, so this chart still shows ALL cases.','err');
+}
 function setCsOtdGranularity(g, btn){
   csOtdGranularity_ = g;
   btn.closest('.chart-controls').querySelectorAll('.chart-toggle').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
 }
+function setCsOtdPrev(c){ csOtdShowPrev=!!c; if(window._csOtdLastData)renderCsOtdChart(window._csOtdLastData); }
+const csOtdPriorBand={
+  id:'csOtdPriorBand',
+  beforeDatasetsDraw(chart){
+    const fl=csOtdPriorFlags; if(!fl||chart!==csOtdChart_||!fl.some(Boolean))return;
+    const {ctx,chartArea:a,scales:{x}}=chart, n=fl.length;
+    const step=n>1?(x.getPixelForValue(1)-x.getPixelForValue(0)):a.width;
+    const first=fl.indexOf(true), last=fl.lastIndexOf(true);
+    const x0=x.getPixelForValue(first)-step/2, x1=x.getPixelForValue(last)+step/2;
+    ctx.save(); ctx.fillStyle='rgba(148,163,184,0.14)'; ctx.fillRect(x0,a.top,x1-x0,a.bottom-a.top);
+    ctx.fillStyle='#64748b'; ctx.font='bold 9px sans-serif'; ctx.textAlign='center'; ctx.fillText('PREVIOUS 3 MONTHS',(x0+x1)/2,a.top+10); ctx.restore();
+  }
+};
+Chart.register(csOtdPriorBand);
 
 async function loadCsOtd(){
   document.getElementById('cs-otd-avg').innerHTML='<span class="dot-spinner"><span></span><span></span><span></span></span>';
   const el = document.getElementById('csOtdEmpty'); if(el) el.style.display='none';
   document.getElementById('csOtdWrap').style.display='block';
   try{
-    const qs = csParams(csOtdGranularity_);
-    const res = await fetch(`${API}/analytics/camstar/otd?${qs}`);
+    const seg = csSegQs('csOtdSegment');
+    const qs = csParams(csOtdGranularity_) + seg;
+    const fromVal = document.getElementById('cs-date-from')?.value;
+    const pw = fromVal ? rptVolPriorWindows(fromVal) : null;                  // the 3 months before the selected period
+    const pqs = pw ? csParams(csOtdGranularity_, {from:pw.from, to:(csOtdGranularity_==='weekly'?pw.toWeekly:pw.toMonthly)}) + seg : null;
+    const prevChk = document.getElementById('csOtdPrevChk'), prevWrap = document.getElementById('csOtdPrevWrap');
+    if(prevChk) prevChk.disabled = !pw;
+    if(prevWrap){prevWrap.classList.toggle('disabled',!pw);prevWrap.title=pw?'Also shows the 3 months before the selected period':'Pick a date range to use this';}
+    csOtdShowPrev = !!(pw && prevChk && prevChk.checked);
+    const [res, pRes] = await Promise.all([
+      fetch(`${API}/analytics/camstar/otd?${qs}`),
+      pqs ? fetch(`${API}/analytics/camstar/otd?${pqs}`).catch(()=>null) : Promise.resolve(null),
+    ]);
     const data = await res.json();
     if(data.error){toast('OTD error: '+data.error,'err');document.getElementById('cs-otd-avg').textContent='Error';return;}
+    csOtdPrior = pw ? (pRes?.ok ? await pRes.json().catch(()=>null) : null) : null;
     document.getElementById('cs-otd-avg').textContent = data.team_otd+'%';
-    document.getElementById('cs-otd-sub').textContent = `${data.total_yes}/${data.total_cases} on time · ${csOtdGranularity_}`;
+    document.getElementById('cs-otd-sub').textContent = `${data.total_yes}/${data.total_cases} on time · ${csOtdGranularity_}${data.segment ? ' · ' + data.segment : ''}`;
     window._csOtdLastData = data;
     renderCsOtdChart(data);
   }catch(e){toast('CamStar OTD error','err');}
@@ -3082,94 +3138,34 @@ function renderCsOtdChart(data){
   if(!document.getElementById('csOtdChart')){wrap.innerHTML='<canvas id="csOtdChart"></canvas>';}
   const canvas = document.getElementById('csOtdChart');
   canvas.removeAttribute('style');
-  const s=getRptChartSettings('csOtdChart');
-  const onTime = data.total_yes||0;
-  const delayed = Math.max(0,(data.total_cases||0)-onTime);
-  if(!data.total_cases){wrap.innerHTML='<div class="chart-empty"><p>No OTD data available</p></div>';return;}
+  const s = getRptChartSettings('csOtdChart');
+  // previous 3 months: periods that only exist in the earlier window (the selected window always wins)
+  const byP = new Map((data.periods||[]).map(p=>[p.period,p])), priorSet = new Set();
+  if(csOtdShowPrev && Array.isArray(csOtdPrior?.periods)) csOtdPrior.periods.forEach(p=>{if(!byP.has(p.period)){byP.set(p.period,p);priorSet.add(p.period);}});
+  const labels = [...byP.keys()].sort();
+  if(!labels.length){wrap.innerHTML='<div class="chart-empty"><p>No OTD data available</p></div>';csOtdPriorFlags=null;return;}
+  const flags = labels.map(l=>priorSet.has(l)); csOtdPriorFlags = flags.some(Boolean) ? flags : null;
+  const counts = labels.map(l=>byP.get(l).total), otdPcts = labels.map(l=>byP.get(l).otd_pct), avgLine = data.team_otd;
   csOtdChart_ = new Chart(canvas.getContext('2d'), {
-    type:'doughnut',
-    data:{labels:['On Time','Delayed'],datasets:[{data:[onTime,delayed],backgroundColor:[s.color+'cc',s.color2+'cc'],borderColor:[s.color,s.color2],borderWidth:2}]},
+    type:'bar',
+    data:{labels, datasets:[
+      {label:'Cases', data:counts, backgroundColor:c=>s.color+(flags[c.dataIndex]?'55':'cc'), borderColor:s.color, borderWidth:1, borderRadius:3, barPercentage:0.7, order:1, datalabels:{display:false}},
+      {label:'OTD %', data:otdPcts, type:'line', borderColor:s.color2, borderWidth:2, pointRadius:3, pointBackgroundColor:flags.map(f=>f?s.color2+'88':s.color2), segment:{borderColor:c=>flags[c.p1DataIndex]?s.color2+'66':undefined}, fill:false, yAxisID:'y2', order:0, datalabels:{display:false}},
+      {label:`Avg: ${avgLine}%`, data:labels.map(l=>priorSet.has(l)?null:avgLine), type:'line', borderColor:s.color2, borderWidth:2, borderDash:[6,4], pointRadius:0, fill:false, yAxisID:'y2', order:0, datalabels:{display:false}},
+    ]},
     options:{responsive:true,maintainAspectRatio:false,
       plugins:{
-        legend:{display:s.showLegend,position:'bottom',labels:{font:{size:12}}},
-        datalabels:s.showLabels?{color:'#fff',font:{size:13,weight:'700'},formatter:v=>v>0?v:''}:{display:false},
-        tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${ctx.raw} (${Math.round(ctx.raw/data.total_cases*100)}%)`}}
+        legend:{display:s.showLegend,labels:{font:{size:12}}},
+        datalabels:{display:false},
+        tooltip:{callbacks:{afterLabel:c=>{ if(c.datasetIndex!==1)return ''; const p=byP.get(labels[c.dataIndex]); return (p&&p.yes!=null)?`${p.yes} of ${p.total} on time`:''; }}}
+      },
+      scales:{
+        x:{ticks:{color:'#111827',font:{size:s.tickSize},maxRotation:45},grid:{color:'#e5e7eb'},border:{color:'#374151'}},
+        y:{beginAtZero:true,title:{display:true,text:'Cases',color:'#374151',font:{size:s.tickSize}},ticks:{color:'#111827',font:{size:s.tickSize}},grid:{color:'#e5e7eb'},border:{color:'#374151'}},
+        y2:{position:'right',beginAtZero:true,max:105,title:{display:true,text:'OTD %',color:'#374151',font:{size:s.tickSize}},ticks:{color:s.color2,font:{size:s.tickSize},callback:v=>v+'%'},grid:{drawOnChartArea:false},border:{color:s.color2}},
       }
     }
   });
-}
-
-// ── CAMSTAR OTD TREND ──
-// One request per month (or week) to the same /analytics/camstar/otd the donut uses; on-time % = on time / total cases of that
-// window. The previous 3 months come with the report (monthly), weekly is fetched the first time it is chosen.
-let csOtdTrGran='monthly', csOtdTrShowPrev=true, csOtdTrCache={}, csOtdTrCtx=null, csOtdTrInst=null, csOtdTrPriorFlags=null;
-function csOtdTrSyncToggles(){
-  document.getElementById('csOtdTrWeeklyBtn')?.classList.toggle('active',csOtdTrGran==='weekly');
-  document.getElementById('csOtdTrMonthlyBtn')?.classList.toggle('active',csOtdTrGran==='monthly');
-}
-async function csOtdTrEnsure(gran){
-  if(!csOtdTrCtx)return;
-  const need=csLtBuckets(gran).filter(b=>gran==='monthly'||csOtdTrShowPrev||b.selected);
-  const tasks=[]; let total=0, done=0, failed=0;
-  need.forEach(b=>{const key=`${b.from}|${b.to}`; if(csOtdTrCache[key]!==undefined)return; total++;
-    tasks.push(async()=>{
-      try{const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),25000);
-        const r=await fetch(`${API}/analytics/camstar/otd?${csParams('monthly',{from:b.from,to:b.to})}`,{signal:ctl.signal}); clearTimeout(to);
-        const j=r.ok?await r.json():null; csOtdTrCache[key]=(j&&!j.error)?j:null; if(!csOtdTrCache[key])failed++;
-      }catch(e){csOtdTrCache[key]=null;failed++;}
-      done++; const st=document.getElementById('csOtdTrStatus'); if(st)st.textContent=`loading on-time trend ${done}/${total}…`;
-    });});
-  if(tasks.length)await csRunPool(tasks,4);
-  const st=document.getElementById('csOtdTrStatus'); if(st)st.textContent=failed?`${failed} of ${total} requests failed; those periods are left blank`:'';
-}
-function csOtdTrBuild(gran){
-  return csLtBuckets(gran).filter(b=>csOtdTrShowPrev||b.selected).map(b=>{
-    const d=csOtdTrCache[`${b.from}|${b.to}`]||null, tot=Number(d?.total_cases)||0, yes=Number(d?.total_yes)||0;
-    return{label:b.label,selected:b.selected,yes,total:tot,pct:tot>0?yes/tot*100:null};
-  });
-}
-async function loadCsOtdTrend(){
-  const el=document.getElementById('csOtdTrEmpty'); if(el)el.style.display='none';
-  try{
-    csOtdTrCtx={id:Date.now()}; csOtdTrCache={};
-    const chk=document.getElementById('csOtdTrPrevChk'); csOtdTrShowPrev=!chk||chk.checked;
-    csOtdTrSyncToggles();
-    await csOtdTrEnsure(csOtdTrGran);
-    renderCsOtdTrend();
-  }catch(e){toast('On-time trend error','err');}
-}
-async function setCsOtdTrGran(g){ csOtdTrGran=g; csOtdTrSyncToggles(); if(!csOtdTrCtx)return; await csOtdTrEnsure(g); renderCsOtdTrend(); }
-async function setCsOtdTrPrev(c){ csOtdTrShowPrev=!!c; if(!csOtdTrCtx)return; await csOtdTrEnsure(csOtdTrGran); renderCsOtdTrend(); }
-const csOtdTrBand={
-  id:'csOtdTrBand',
-  beforeDatasetsDraw(chart){
-    const fl=csOtdTrPriorFlags; if(!fl||chart!==csOtdTrInst||!fl.some(Boolean))return;
-    const {ctx,chartArea:a,scales:{x}}=chart, n=fl.length;
-    const step=n>1?(x.getPixelForValue(1)-x.getPixelForValue(0)):a.width;
-    const first=fl.indexOf(true), last=fl.lastIndexOf(true);
-    const x0=x.getPixelForValue(first)-step/2, x1=x.getPixelForValue(last)+step/2;
-    ctx.save(); ctx.fillStyle='rgba(148,163,184,0.14)'; ctx.fillRect(x0,a.top,x1-x0,a.bottom-a.top);
-    ctx.fillStyle='#64748b'; ctx.font='bold 9px sans-serif'; ctx.textAlign='center'; ctx.fillText('PREVIOUS 3 MONTHS',(x0+x1)/2,a.top+10); ctx.restore();
-  }
-};
-Chart.register(csOtdTrBand);
-function renderCsOtdTrend(){
-  if(csOtdTrInst){try{csOtdTrInst.destroy();}catch(e){} csOtdTrInst=null;}
-  const wrap=document.getElementById('csOtdTrWrap'); if(!wrap)return; wrap.style.display='block';
-  const rows=csOtdTrBuild(csOtdTrGran);
-  const cap=document.getElementById('csOtdTrCaption'), per=csOtdTrGran==='weekly'?'week':'month';
-  if(!rows.some(r=>r.pct!=null)){wrap.innerHTML='<div class="chart-empty"><p>No on-time delivery data for this selection</p></div>';csOtdTrPriorFlags=null;if(cap)cap.textContent='';return;}
-  if(!document.getElementById('csOtdTrendChart'))wrap.innerHTML='<canvas id="csOtdTrendChart"></canvas>';
-  csOtdTrPriorFlags=rows.map(r=>!r.selected); if(!csOtdTrPriorFlags.some(Boolean))csOtdTrPriorFlags=null;
-  const col='#16a34a';
-  csOtdTrInst=new Chart(document.getElementById('csOtdTrendChart').getContext('2d'),{type:'line',
-    data:{labels:rows.map(r=>r.label),datasets:[{label:'On time %',data:rows.map(r=>r.pct!=null?+r.pct.toFixed(1):null),borderColor:col,backgroundColor:'rgba(22,163,74,0.10)',fill:true,borderWidth:3,
-      tension:0.3,cubicInterpolationMode:'monotone',spanGaps:true,pointRadius:rows.map(r=>r.selected?5:3),pointBackgroundColor:col,pointBorderColor:'#fff',pointBorderWidth:1.5,
-      datalabels:{display:c=>c.dataset.data[c.dataIndex]!=null,anchor:'end',align:'top',offset:4,color:'#1f2933',font:{size:10,weight:'700'},formatter:v=>v==null?'':Math.round(v)+'%'}}]},
-    options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:20,right:10}},interaction:{mode:'index',intersect:false},
-      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>{const r=rows[c.dataIndex];return r.pct==null?'No cases':`${r.pct.toFixed(1)}% on time (${r.yes} of ${r.total} cases)`;}}}},
-      scales:{y:{min:0,max:100,title:{display:true,text:'% on time',font:{size:10}},ticks:{font:{size:10},callback:v=>v+'%'},grid:{color:'#e5e7eb'}},x:{ticks:{font:{size:10},maxRotation:0,autoSkip:true},grid:{display:false}}}}});
-  if(cap)cap.textContent=`On-time % per ${per}: cases delivered on time out of the cases completed in that ${per}, the same rule as the chart above. The shaded band is the 3 months before the selected period.`;
 }
 
 // ── CAMSTAR IDENTITY CR BREAKDOWN (MA vs KA, Fixation) ──
@@ -4504,7 +4500,7 @@ const RPT_CHART_DEFS = {
   csLtChart:       {color:'#7C3AED', color2:'#7C3AED', type:'line', barWidth:70, dlSize:11, tickSize:11, yMin:'', yMax:'', showLabels:true,  showLegend:false},
   csUtilChart:     {color:'#005F72', color2:'#005F72', type:'bar',  barWidth:70, dlSize:12, tickSize:12, yMin:'', yMax:'', showLabels:false, showLegend:true},
   csFpyChart:      {color:'#16a34a', color2:'#16a34a', type:'bar',  barWidth:70, dlSize:12, tickSize:12, yMin:'', yMax:105, showLabels:false, showLegend:true},
-  csOtdChart:      {color:'#16a34a', color2:'#E05A4E', type:'doughnut', barWidth:65, dlSize:13, tickSize:10, yMin:'', yMax:'', showLabels:true, showLegend:true},
+  csOtdChart:      {color:'#005F72', color2:'#16a34a', type:'bar', barWidth:70, dlSize:12, tickSize:11, yMin:'', yMax:'', showLabels:false, showLegend:true},
 };
 const RPT_CHART_SETTINGS = JSON.parse(JSON.stringify(RPT_CHART_DEFS));
 
